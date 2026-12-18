@@ -21,7 +21,7 @@ def generate_itinerary_ai(destination, start_date, duration, travellers, budget,
     prompt = f"""
 You are an expert travel planner.
 
-Create a detailed day-by-day itinerary.
+Create a detailed day-by-day travel itinerary.
 
 TRIP DETAILS:
 Destination: {destination}
@@ -43,6 +43,7 @@ JSON FORMAT:
     "travellers": "{travellers}",
     "budget_type": "{budget}",
     "summary": "Trip summary",
+
     "budget_breakdown": {{
         "hotels": "$350",
         "food": "$120",
@@ -50,11 +51,13 @@ JSON FORMAT:
         "transport": "$95",
         "total": "$745"
     }},
+
     "tips": [
         "Travel tip 1",
         "Travel tip 2",
         "Travel tip 3"
     ],
+
     "days": [
         {{
             "day": 1,
