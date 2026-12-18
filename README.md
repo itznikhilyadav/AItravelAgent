@@ -3,7 +3,7 @@
 An intelligent AI-powered travel planning and recommendation system built using Django, Python, and Large Language Models (LLMs).
 
 ## 🌐 Live Demo
-[**Click here to explore ExploreX AI**](https://aitravelagent-6jc6.onrender.com/)
+[**Click here to explore ExploreX AI**](https://aitravelagent-s7wy.onrender.com)
 
 ## 💻 Source Code
 [View GitHub Repository](https://github.com/itznikhilyadav/AItravelAgent)
