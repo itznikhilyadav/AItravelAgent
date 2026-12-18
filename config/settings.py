@@ -32,11 +32,10 @@ if hosts_env:
     ALLOWED_HOSTS = [host.strip() for host in hosts_env.split(",")]
 else:
     ALLOWED_HOSTS = [
-        "aitravelagent-6jc6.onrender.com",
-        "127.0.0.1",
-        "localhost",
-        "[::1]",
-        "0.0.0.0",
+        'aitravelagent-s7wy.onrender.com',
+        'aitravelagent-6jc8.onrender.com',
+        '127.0.0.1',
+        'localhost',
     ]
 
 CSRF_TRUSTED_ORIGINS = [
