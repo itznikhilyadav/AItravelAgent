@@ -12,6 +12,7 @@ client = Groq(api_key=settings.GROQ_API_KEY)
 
 
 
+
 def generate_itinerary_ai(destination, start_date, duration, travellers, budget, style, interests):
     interests_str = ', '.join(interests) if interests else 'general sightseeing'
 
@@ -26,16 +27,16 @@ Trip Details:
 - Travel style: {style}
 - Interests: {interests_str}
 
-Return ONLY a valid JSON object. No markdown, no explanation, just raw JSON.
+Return ONLY a valid JSON object.
 
-Format:
+Required JSON structure:
 {{
-  "trip_title": "5-Day Manali Adventure",
+  "trip_title": "Trip Title",
   "destination": "{destination}",
   "duration": {duration},
   "travellers": "{travellers}",
   "budget_type": "{budget}",
-  "summary": "One sentence trip summary",
+  "summary": "Trip summary",
   "budget_breakdown": {{
     "hotels": "$350",
     "food": "$120",
@@ -47,17 +48,17 @@ Format:
   "days": [
     {{
       "day": 1,
-      "title": "Arrival & City Exploration",
-      "theme": "Getting settled and exploring",
+      "title": "Day Title",
+      "theme": "Day theme",
       "activities": [
         {{
           "time": "10:00 AM",
           "title": "Activity name",
-          "description": "2 sentence description with practical tips",
+          "description": "Activity description",
           "category": "sightseeing",
           "duration": "2 hours",
           "cost": "$10",
-          "map_url": "https://maps.google.com/?q=activity+name+{destination}",
+          "map_url": "https://maps.google.com/",
           "tags": ["Culture", "Must-see"]
         }}
       ]
@@ -66,13 +67,16 @@ Format:
 }}
 
 Rules:
-- Create exactly {duration} days
-- Each day must have 4-6 activities
-- Categories: hotel, sightseeing, food, transport, adventure, shopping, culture, nature, nightlife
-- Give REAL place names that exist in {destination}
-- Make timings realistic with travel time
-- Budget must match {budget}
-- Return ONLY the JSON object"""
+1. Generate exactly {duration} days.
+2. Each day must contain 4-6 activities.
+3. Use real places in {destination}.
+4. Use realistic timings.
+5. Match activities with the selected budget and interests.
+6. Use double quotes for all JSON keys and string values.
+7. Do not use trailing commas.
+8. Return complete valid JSON only.
+9. No markdown or additional explanation.
+"""
 
     completion = client.chat.completions.create(
         model="openai/gpt-oss-120b",
@@ -80,32 +84,52 @@ Rules:
             {
                 "role": "system",
                 "content": (
-                    "You are a travel planning API. "
-                    "Return only a valid JSON object. "
-                    "Do not include markdown or explanations."
+                    "You are a professional travel planning API. "
+                    "Return one complete, valid JSON object only. "
+                    "Never return markdown or explanations."
                 )
             },
-            {"role": "user", "content": prompt}
+            {
+                "role": "user",
+                "content": prompt
+            }
         ],
-        max_completion_tokens=4000,
-        temperature=0.7,
+        max_completion_tokens=8000,
+        temperature=0.5,
         response_format={"type": "json_object"},
         reasoning_format="hidden",
     )
 
-    message = completion.choices[0].message
-    response = message.content
+    choice = completion.choices[0]
+    response = choice.message.content
+    finish_reason = choice.finish_reason
 
     if not response or not response.strip():
         raise ValueError(
             f"Groq returned an empty response. "
-            f"Finish reason: {completion.choices[0].finish_reason}"
+            f"Finish reason: {finish_reason}"
         )
 
     try:
         data = json.loads(response)
 
+        # Validate the generated itinerary
+        if not isinstance(data, dict):
+            raise ValueError("Groq response is not a JSON object.")
+
+        if not isinstance(data.get("days"), list):
+            raise ValueError("Itinerary days are missing or invalid.")
+
+        if len(data["days"]) != duration:
+            raise ValueError(
+                f"Expected {duration} days, "
+                f"but Groq generated {len(data['days'])} days."
+            )
+
+        return data
+
     except json.JSONDecodeError as e:
+
         start = max(0, e.pos - 300)
         end = min(len(response), e.pos + 300)
 
@@ -116,17 +140,17 @@ Rules:
         print("Line:", e.lineno)
         print("Column:", e.colno)
         print("Position:", e.pos)
-        print("Response near error:")
-        print(error_context)
+        print("Finish Reason:", finish_reason)
+        print("Response Length:", len(response))
+        print("Response near error:", error_context)
         print("==========================================\n")
 
         raise ValueError(
-            f"Invalid JSON at line {e.lineno}, "
-            f"column {e.colno}. "
+            f"Groq returned invalid JSON. "
+            f"Finish reason: {finish_reason}. "
+            f"Line: {e.lineno}, Column: {e.colno}. "
             f"Details: {error_context}"
         ) from e
-
-    return data
 
 
 @login_required(login_url='/users/login/')
