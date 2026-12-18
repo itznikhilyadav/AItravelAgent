@@ -13,80 +13,92 @@ client = Groq(api_key=settings.GROQ_API_KEY)
 
 
 
+
 def generate_itinerary_ai(destination, start_date, duration, travellers, budget, style, interests):
+
     interests_str = ', '.join(interests) if interests else 'general sightseeing'
 
-    prompt = f"""You are an expert travel planner. Create a detailed day-by-day itinerary.
+    prompt = f"""
+You are an expert travel planner.
 
-Trip Details:
-- Destination: {destination}
-- Start date: {start_date}
-- Duration: {duration} days
-- Travellers: {travellers}
-- Budget: {budget}
-- Travel style: {style}
-- Interests: {interests_str}
+Create a detailed day-by-day travel itinerary.
 
-Return ONLY a valid JSON object.
+TRIP DETAILS:
+Destination: {destination}
+Start date: {start_date}
+Duration: {duration} days
+Travellers: {travellers}
+Budget: {budget}
+Travel style: {style}
+Interests: {interests_str}
+
+Return ONLY one complete valid JSON object.
 
 Required JSON structure:
+
 {{
-  "trip_title": "Trip Title",
-  "destination": "{destination}",
-  "duration": {duration},
-  "travellers": "{travellers}",
-  "budget_type": "{budget}",
-  "summary": "Trip summary",
-  "budget_breakdown": {{
-    "hotels": "$350",
-    "food": "$120",
-    "activities": "$180",
-    "transport": "$95",
-    "total": "$745"
-  }},
-  "tips": ["Tip 1", "Tip 2", "Tip 3"],
-  "days": [
-    {{
-      "day": 1,
-      "title": "Day Title",
-      "theme": "Day theme",
-      "activities": [
+    "trip_title": "Trip Title",
+    "destination": "{destination}",
+    "duration": {duration},
+    "travellers": "{travellers}",
+    "budget_type": "{budget}",
+    "summary": "Trip summary",
+    "budget_breakdown": {{
+        "hotels": "$350",
+        "food": "$120",
+        "activities": "$180",
+        "transport": "$95",
+        "total": "$745"
+    }},
+    "tips": [
+        "Travel tip 1",
+        "Travel tip 2",
+        "Travel tip 3"
+    ],
+    "days": [
         {{
-          "time": "10:00 AM",
-          "title": "Activity name",
-          "description": "Activity description",
-          "category": "sightseeing",
-          "duration": "2 hours",
-          "cost": "$10",
-          "map_url": "https://maps.google.com/",
-          "tags": ["Culture", "Must-see"]
+            "day": 1,
+            "title": "Day Title",
+            "theme": "Day theme",
+            "activities": [
+                {{
+                    "time": "10:00 AM",
+                    "title": "Activity name",
+                    "description": "Activity description",
+                    "category": "sightseeing",
+                    "duration": "2 hours",
+                    "cost": "$10",
+                    "map_url": "https://maps.google.com/",
+                    "tags": ["Culture", "Must-see"]
+                }}
+            ]
         }}
-      ]
-    }}
-  ]
+    ]
 }}
 
-Rules:
+IMPORTANT RULES:
 1. Generate exactly {duration} days.
 2. Each day must contain 4-6 activities.
 3. Use real places in {destination}.
-4. Use realistic timings.
-5. Match activities with the selected budget and interests.
-6. Use double quotes for all JSON keys and string values.
-7. Do not use trailing commas.
-8. Return complete valid JSON only.
-9. No markdown or additional explanation.
+4. Use realistic timings and travel times.
+5. Match activities with the selected budget.
+6. Consider the traveller interests.
+7. Use double quotes for JSON keys and strings.
+8. Do not use trailing commas.
+9. Do not include Markdown.
+10. Return complete JSON only.
 """
 
     completion = client.chat.completions.create(
         model="openai/gpt-oss-120b",
+
         messages=[
             {
                 "role": "system",
                 "content": (
                     "You are a professional travel planning API. "
-                    "Return one complete, valid JSON object only. "
-                    "Never return markdown or explanations."
+                    "Return one complete valid JSON object only. "
+                    "Never include Markdown or explanations."
                 )
             },
             {
@@ -94,6 +106,7 @@ Rules:
                 "content": prompt
             }
         ],
+
         max_completion_tokens=8000,
         temperature=0.5,
         response_format={"type": "json_object"},
@@ -111,14 +124,14 @@ Rules:
         )
 
     try:
+
         data = json.loads(response)
 
-        # Validate the generated itinerary
         if not isinstance(data, dict):
-            raise ValueError("Groq response is not a JSON object.")
+            raise ValueError("Invalid itinerary JSON object.")
 
         if not isinstance(data.get("days"), list):
-            raise ValueError("Itinerary days are missing or invalid.")
+            raise ValueError("Itinerary days are missing.")
 
         if len(data["days"]) != duration:
             raise ValueError(
@@ -139,7 +152,6 @@ Rules:
         print("Error:", str(e))
         print("Line:", e.lineno)
         print("Column:", e.colno)
-        print("Position:", e.pos)
         print("Finish Reason:", finish_reason)
         print("Response Length:", len(response))
         print("Response near error:", error_context)
@@ -151,6 +163,7 @@ Rules:
             f"Line: {e.lineno}, Column: {e.colno}. "
             f"Details: {error_context}"
         ) from e
+
 
 
 @login_required(login_url='/users/login/')
