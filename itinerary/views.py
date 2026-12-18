@@ -21,7 +21,7 @@ def generate_itinerary_ai(destination, start_date, duration, travellers, budget,
     prompt = f"""
 You are an expert travel planner.
 
-Create a detailed day-by-day travel itinerary.
+Create a detailed day-by-day itinerary.
 
 TRIP DETAILS:
 Destination: {destination}
@@ -34,7 +34,7 @@ Interests: {interests_str}
 
 Return ONLY one complete valid JSON object.
 
-Required JSON structure:
+JSON FORMAT:
 
 {{
     "trip_title": "Trip Title",
@@ -76,14 +76,14 @@ Required JSON structure:
     ]
 }}
 
-IMPORTANT RULES:
+RULES:
 1. Generate exactly {duration} days.
 2. Each day must contain 4-6 activities.
 3. Use real places in {destination}.
 4. Use realistic timings and travel times.
 5. Match activities with the selected budget.
-6. Consider the traveller interests.
-7. Use double quotes for JSON keys and strings.
+6. Consider traveller interests.
+7. Use double quotes for all JSON keys and strings.
 8. Do not use trailing commas.
 9. Do not include Markdown.
 10. Return complete JSON only.
@@ -91,7 +91,6 @@ IMPORTANT RULES:
 
     completion = client.chat.completions.create(
         model="openai/gpt-oss-120b",
-
         messages=[
             {
                 "role": "system",
@@ -106,7 +105,6 @@ IMPORTANT RULES:
                 "content": prompt
             }
         ],
-
         max_completion_tokens=8000,
         temperature=0.5,
         response_format={"type": "json_object"},
@@ -124,7 +122,6 @@ IMPORTANT RULES:
         )
 
     try:
-
         data = json.loads(response)
 
         if not isinstance(data, dict):
